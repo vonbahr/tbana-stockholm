@@ -52,13 +52,14 @@ const STATIONS = [
   { id: "hjulsta", name: "Hjulsta", x: 190, y: 75, lp: "above" },
 
   // Röda linjen (vertikal axel, svänger västerut i söder)
-  { id: "morby", name: "Mörby centrum", x: 620, y: 100, lp: "right" },
-  { id: "danderyd", name: "Danderyds sjukhus", x: 620, y: 135, lp: "right" },
-  { id: "bergshamra", name: "Bergshamra", x: 620, y: 170, lp: "right" },
-  { id: "universitet", name: "Universitetet", x: 620, y: 205, lp: "right" },
-  { id: "tekniska", name: "Tekniska högskolan", x: 620, y: 240, lp: "right" },
-  { id: "karlaplan", name: "Karlaplan", x: 620, y: 275, lp: "left" },
-  { id: "ostermalm", name: "Östermalmstorg", x: 620, y: 310, lp: "right" },
+  { id: "morby", name: "Mörby centrum", x: 620, y: 65, lp: "right" },
+  { id: "danderyd", name: "Danderyds sjukhus", x: 620, y: 97, lp: "right" },
+  { id: "bergshamra", name: "Bergshamra", x: 620, y: 129, lp: "right" },
+  { id: "universitet", name: "Universitetet", x: 620, y: 161, lp: "right" },
+  { id: "stadion", name: "Stadion", x: 620, y: 193, lp: "right" },
+  { id: "tekniska", name: "Tekniska högskolan", x: 620, y: 225, lp: "right" },
+  { id: "karlaplan", name: "Karlaplan", x: 620, y: 258, lp: "left" },
+  { id: "ostermalm", name: "Östermalmstorg", x: 620, y: 298, lp: "right" },
   { id: "gadet", name: "Gärdet", x: 690, y: 275, lp: "above" },
   { id: "ropsten", name: "Ropsten", x: 760, y: 275, lp: "right" },
   { id: "gamlastan", name: "Gamla stan", x: 620, y: 430, transfer: true, lp: "left" },
@@ -100,7 +101,7 @@ const byId = Object.fromEntries(STATIONS.map((s) => [s.id, s]));
 const LINE_PATHS = {
   blå: ["kungstrad","tc","radhuset","fridhemsplan","stadshagen","vskogen","huvudsta","solna","nackrosen","kista","husby","akalla"],
   blåHjulsta: ["nackrosen","rinkeby","tensta","hjulsta"],
-  röd: ["morby","danderyd","bergshamra","universitet","tekniska","karlaplan","ostermalm","tc","gamlastan","slussen","mariatorget","zinkens","hornstull","liljeholmen","midsommar","vastberga","satra","bredang","fruangen","norsborg"],
+  röd: ["morby","danderyd","bergshamra","universitet","stadion","tekniska","karlaplan","ostermalm","tc","gamlastan","slussen","mariatorget","zinkens","hornstull","liljeholmen","midsommar","vastberga","satra","bredang","fruangen","norsborg"],
   rödRopsten: ["karlaplan","gadet","ropsten"],
   grön: ["akeshov","brommaplan","alvik","kristineberg","thorilds","fridhemsplan","sterik","odenplan","radmansgatan","hotorget","tc","gamlastan","medborgar","skanstull","gullmarsplan","globen","hokar","farsta","farstastrand"],
   grönSyd: ["globen","enskede","hagsatra"],
@@ -120,8 +121,8 @@ const SERVICES = {
     [...LINE_PATHS.blå.slice(0, 9), "rinkeby", "tensta", "hjulsta"], // 10: Kungsträdgården–Hjulsta
   ],
   röd: [
-    ["ropsten", "gadet", ...LINE_PATHS.röd.slice(5)], // 13: Ropsten–Norsborg
-    [...LINE_PATHS.röd.slice(0, 19)], // 14: Mörby centrum–Fruängen
+    ["ropsten", "gadet", ...LINE_PATHS.röd.slice(6)], // 13: Ropsten–Norsborg
+    [...LINE_PATHS.röd.slice(0, 20)], // 14: Mörby centrum–Fruängen
   ],
   grön: [
     LINE_PATHS.grön, // 18: Åkeshov–Farsta strand
