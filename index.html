@@ -402,37 +402,84 @@ function App() {
     return steps * MIN_PER_STATION + (legs.length - 1) * 4;
   }, [legs]);
 
-  useEffect(() => {
-    if (!timerOn) return;
-    const t = setInterval(() => {
-      setSecondsLeft((s) => {
-        if (s <= 1) { setTimerOn(false); return 0; }
-        return s - 1;
-      });
-    }, 1000);
-    return () => clearInterval(t);
-  }, [timerOn]);
+  // Timern bygger på absolut sluttid (väggklocka), inte tickräkning,
+  // så den stämmer även om webbläsaren pausar tiden i bakgrunden.
+  const endTimeRef = useRef(null);
+
+  function armTimer(end, target) {
+    endTimeRef.current = end;
+    setTimerTarget(target);
+    armed.current = true;
+    setSecondsLeft(Math.max(0, Math.round((end - Date.now()) / 1000)));
+    setTimerOn(true);
+  }
 
   useEffect(() => {
-    if (!timerOn && secondsLeft === 0 && armed.current) {
-      armed.current = false;
-      if (typeof navigator !== "undefined" && navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 300]);
-    }
-  }, [timerOn, secondsLeft]);
+    try {
+      const saved = JSON.parse(localStorage.getItem("tbanaTimer") || "null");
+      if (saved && saved.end > Date.now()) armTimer(saved.end, saved.target);
+    } catch (e) {}
+  }, []);
+
+  useEffect(() => {
+    if (!timerOn) return;
+    const tick = () => {
+      const left = Math.max(0, Math.round((endTimeRef.current - Date.now()) / 1000));
+      setSecondsLeft(left);
+      if (left <= 0) {
+        setTimerOn(false);
+        if (armed.current) {
+          armed.current = false;
+          if (typeof navigator !== "undefined" && navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 300]);
+        }
+        try { localStorage.removeItem("tbanaTimer"); } catch (e) {}
+      }
+    };
+    const t = setInterval(tick, 1000);
+    const vis = () => { if (!document.hidden) tick(); };
+    document.addEventListener("visibilitychange", vis);
+    window.addEventListener("focus", tick);
+    return () => { clearInterval(t); document.removeEventListener("visibilitychange", vis); window.removeEventListener("focus", tick); };
+  }, [timerOn]);
 
   const minutesLeft = routeStops[idx] ? routeStops[idx].min : 0;
   const mmss = `${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, "0")}`;
   const timerDone = !timerOn && secondsLeft === 0 && timerTarget !== null;
 
   function startTimer(mins, target) {
-    setSecondsLeft(mins * 60);
-    setTimerTarget(target);
-    armed.current = true;
-    setTimerOn(true);
+    const end = Date.now() + mins * 60000;
+    try { localStorage.setItem("tbanaTimer", JSON.stringify({ end, target })); } catch (e) {}
+    armTimer(end, target);
   }
 
   function cancelTimer() {
     setTimerOn(false); setSecondsLeft(0); setTimerTarget(null); armed.current = false;
+    try { localStorage.removeItem("tbanaTimer"); } catch (e) {}
+  }
+
+  // Kalenderpåminnelse: fungerar även när telefonen är låst
+  function addCalendarReminder() {
+    const p = (n) => String(n).padStart(2, "0");
+    const dt = (d) => `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}T${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
+    const start = new Date(endTimeRef.current);
+    const end = new Date(start.getTime() + 5 * 60000);
+    const now = new Date();
+    const ics = [
+      "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//tbana//SE",
+      "BEGIN:VEVENT", "UID:" + now.getTime() + "@tbana", "DTSTAMP:" + dt(now),
+      "DTSTART:" + dt(start), "DTEND:" + dt(end),
+      "SUMMARY:Dags att gå av: " + timerTarget + " (T-bana)",
+      "DESCRIPTION:Din tågtimer har löpt ut – dags att gå av.",
+      "BEGIN:VALARM", "TRIGGER:-PT0M", "ACTION:DISPLAY",
+      "DESCRIPTION:Dags att gå av: " + timerTarget, "END:VALARM",
+      "END:VEVENT", "END:VCALENDAR",
+    ].join("\r\n");
+    const blob = new Blob([ics], { type: "text/calendar" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "tbana-avstigning.ics";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
   }
 
   function onMapClick(id) {
@@ -573,6 +620,10 @@ function App() {
               <div className="text-[11px] uppercase tracking-wide text-sky-300">Tid kvar till {timerTarget}</div>
               <div className="text-4xl font-bold tabular-nums my-1">{mmss}</div>
               <div className="text-xs text-slate-300">Appen vibrerar när det är dags att gå av.</div>
+              <button onClick={addCalendarReminder}
+                className="mt-2 w-full rounded-full bg-amber-400 text-slate-900 px-4 py-2 text-xs font-bold">
+                🔔 Sätt påminnelse i kalendern (går även när skärmen är låst)
+              </button>
               <button onClick={cancelTimer} className="mt-2 text-xs font-bold text-slate-400 underline">Avbryt timer</button>
             </div>
           )}
