@@ -35,10 +35,10 @@ const LINES = {
 // vid Fridhemsplan. Alla brytningar går i 90 grader.
 const STATIONS = [
   // Blå linjen
-  { id: "kungstrad", name: "Kungsträdgården", x: 720, y: 340, lp: "above" },
+  { id: "kungstrad", name: "Kungsträdgården", x: 780, y: 340, lp: "below" },
   { id: "tc", name: "T-Centralen", x: 620, y: 340, transfer: true, lp: "ne" },
-  { id: "radhuset", name: "Rådhuset", x: 480, y: 300, lp: "above" },
-  { id: "fridhemsplan", name: "Fridhemsplan", x: 390, y: 340, transfer: true, lp: "se" },
+  { id: "radhuset", name: "Rådhuset", x: 480, y: 375, lp: "below" },
+  { id: "fridhemsplan", name: "Fridhemsplan", x: 390, y: 340, transfer: true, lp: "nw" },
   { id: "stadshagen", name: "Stadshagen", x: 390, y: 275, lp: "right" },
   { id: "vskogen", name: "Västra skogen", x: 390, y: 240, lp: "right" },
   { id: "huvudsta", name: "Huvudsta", x: 390, y: 205, lp: "right" },
@@ -58,10 +58,10 @@ const STATIONS = [
   { id: "universitet", name: "Universitetet", x: 620, y: 161, lp: "right" },
   { id: "stadion", name: "Stadion", x: 620, y: 193, lp: "right" },
   { id: "tekniska", name: "Tekniska högskolan", x: 620, y: 225, lp: "right" },
-  { id: "karlaplan", name: "Karlaplan", x: 620, y: 258, lp: "left" },
-  { id: "ostermalm", name: "Östermalmstorg", x: 620, y: 298, lp: "right" },
-  { id: "gadet", name: "Gärdet", x: 690, y: 275, lp: "above" },
-  { id: "ropsten", name: "Ropsten", x: 760, y: 275, lp: "right" },
+  { id: "ostermalm", name: "Östermalmstorg", x: 620, y: 298, lp: "left" },
+  { id: "karlaplan", name: "Karlaplan", x: 690, y: 298, lp: "above" },
+  { id: "gadet", name: "Gärdet", x: 760, y: 298, lp: "below" },
+  { id: "ropsten", name: "Ropsten", x: 830, y: 298, lp: "right" },
   { id: "gamlastan", name: "Gamla stan", x: 620, y: 430, transfer: true, lp: "left" },
   { id: "slussen", name: "Slussen", x: 620, y: 480, lp: "right" },
   { id: "mariatorget", name: "Mariatorget", x: 620, y: 530, lp: "right" },
@@ -101,8 +101,8 @@ const byId = Object.fromEntries(STATIONS.map((s) => [s.id, s]));
 const LINE_PATHS = {
   blå: ["kungstrad","tc","radhuset","fridhemsplan","stadshagen","vskogen","huvudsta","solna","nackrosen","kista","husby","akalla"],
   blåHjulsta: ["nackrosen","rinkeby","tensta","hjulsta"],
-  röd: ["morby","danderyd","bergshamra","universitet","stadion","tekniska","karlaplan","ostermalm","tc","gamlastan","slussen","mariatorget","zinkens","hornstull","liljeholmen","midsommar","vastberga","satra","bredang","fruangen","norsborg"],
-  rödRopsten: ["karlaplan","gadet","ropsten"],
+  röd: ["morby","danderyd","bergshamra","universitet","stadion","tekniska","ostermalm","tc","gamlastan","slussen","mariatorget","zinkens","hornstull","liljeholmen","midsommar","vastberga","satra","bredang","fruangen","norsborg"],
+  rödRopsten: ["ostermalm","karlaplan","gadet","ropsten"],
   grön: ["akeshov","brommaplan","alvik","kristineberg","thorilds","fridhemsplan","sterik","odenplan","radmansgatan","hotorget","tc","gamlastan","medborgar","skanstull","gullmarsplan","globen","hokar","farsta","farstastrand"],
   grönSyd: ["globen","enskede","hagsatra"],
 };
@@ -121,8 +121,8 @@ const SERVICES = {
     [...LINE_PATHS.blå.slice(0, 9), "rinkeby", "tensta", "hjulsta"], // 10: Kungsträdgården–Hjulsta
   ],
   röd: [
-    ["ropsten", "gadet", ...LINE_PATHS.röd.slice(6)], // 13: Ropsten–Norsborg
-    [...LINE_PATHS.röd.slice(0, 20)], // 14: Mörby centrum–Fruängen
+    ["ropsten", "gadet", "karlaplan", "ostermalm", ...LINE_PATHS.röd.slice(7)], // 13: Ropsten–Norsborg
+    [...LINE_PATHS.röd.slice(0, 19)], // 14: Mörby centrum–Fruängen
   ],
   grön: [
     LINE_PATHS.grön, // 18: Åkeshov–Farsta strand
@@ -293,8 +293,6 @@ const MIN_PER_STATION = 2;
 
 function App() {
   const [tab, setTab] = useState("linje"); // linje | planera
-  const [routeId, setRouteId] = useState("rod");
-  const [forward, setForward] = useState(true);
   const [idx, setIdx] = useState(0);
   const [from, setFrom] = useState(null);
   const [to, setTo] = useState(null);
@@ -379,20 +377,25 @@ function App() {
   }
 
 
-  const route = useMemo(() => {
-    if (routeId === "rod") return { line: "röd", stations: LINE_PATHS.röd };
-    if (routeId === "rod-ropsten") return { line: "röd", stations: SERVICES.röd[0] };
-    if (routeId === "bla") return { line: "blå", stations: LINE_PATHS.blå };
-    if (routeId === "bla-hjulsta") return { line: "blå", stations: SERVICES.blå[1] };
-    if (routeId === "gron-farsta") return { line: "grön", stations: LINE_PATHS.grön };
-    return { line: "grön", stations: [...LINE_PATHS.grön.slice(0, 17), "enskede", "hagsatra"] };
-  }, [routeId]);
-
-  const seq = useMemo(() => (forward ? route.stations : [...route.stations].reverse()), [route, forward]);
-  useEffect(() => setIdx((i) => Math.min(i, seq.length - 1)), [seq]);
-
   const path = useMemo(() => (from && to ? bestRoute(from, to) : null), [from, to]);
   const legs = useMemo(() => (path ? legsFor(path) : []), [path]);
+
+  // Bläddra & timer följer den planerade resan: ackumulerad tid per station
+  const routeStops = useMemo(() => {
+    if (!legs.length) return [];
+    const stops = [{ id: path[0], min: 0 }];
+    let t = 0;
+    legs.forEach((leg, li) => {
+      for (let i = 1; i < leg.stations.length; i++) {
+        t += MIN_PER_STATION;
+        stops.push({ id: leg.stations[i], min: t });
+      }
+      if (li < legs.length - 1) t += 4; // bytestid
+    });
+    return stops;
+  }, [legs, path]);
+
+  useEffect(() => setIdx((i) => Math.min(i, Math.max(0, routeStops.length - 1))), [routeStops]);
   const travelMin = useMemo(() => {
     if (!legs.length) return 0;
     const steps = legs.reduce((n, l) => n + l.stations.length, 0) - legs.length;
@@ -417,7 +420,7 @@ function App() {
     }
   }, [timerOn, secondsLeft]);
 
-  const minutesLeft = idx * MIN_PER_STATION;
+  const minutesLeft = routeStops[idx] ? routeStops[idx].min : 0;
   const mmss = `${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, "0")}`;
   const timerDone = !timerOn && secondsLeft === 0 && timerTarget !== null;
 
@@ -438,7 +441,7 @@ function App() {
       if (pickMode === "from") { setFrom(id); setPickMode("to"); }
       else { setTo(id); setPickMode("from"); }
     } else {
-      const i = seq.indexOf(id);
+      const i = routeStops.findIndex((st) => st.id === id);
       if (i >= 0) setIdx(i);
     }
   }
@@ -453,11 +456,11 @@ function App() {
     );
   };
 
-  const activeLines = new Set(tab === "linje" ? [route.line] : legs.map((l) => l.line));
+  const activeLines = new Set(legs.map((l) => l.line));
 
   return (
-    <div className="min-h-screen bg-slate-900 text-slate-100 flex items-start justify-center p-4" style={{ fontFamily: "system-ui, sans-serif" }}>
-      <div className="w-full max-w-[430px] rounded-[2rem] border-4 border-slate-700 bg-slate-950 shadow-2xl overflow-hidden">
+    <div className="min-h-screen bg-slate-900 text-slate-100 flex items-start justify-center p-0" style={{ fontFamily: "system-ui, sans-serif" }}>
+      <div className="w-full rounded-none bg-slate-950 overflow-hidden">
 
         <div className="px-5 pt-4 pb-3 flex items-center justify-between">
           <div>
@@ -482,19 +485,11 @@ function App() {
           </button>
         </div>
 
-        {tab === "linje" && (
+        {tab === "linje" && routeStops.length > 0 && (
           <div className="px-5 mt-2 flex flex-wrap items-center gap-2">
-            {[["rod","Röda – Mörby centrum"],["rod-ropsten","Röda – Ropsten"],["bla","Blå – Akalla"],["bla-hjulsta","Blå – Hjulsta"],["gron-farsta","Gröna – Farsta strand"],["gron-hagsatra","Gröna – Hagsätra"]].map(([id, label]) => (
-              <button key={id} onClick={() => setRouteId(id)}
-                className={`px-3 py-1.5 rounded-full text-[11px] font-bold ${routeId === id ? "text-white" : "text-slate-300 bg-slate-800"}`}
-                style={routeId === id ? { backgroundColor: LINES[route.line].color } : {}}>
-                {label}
-              </button>
-            ))}
-            <button onClick={() => setForward(!forward)}
-              className="rounded-full bg-slate-800 px-3 py-1.5 text-[11px] font-bold">
-              mot {byId[seq[seq.length - 1]].name} {forward ? "↓" : "↑"}
-            </button>
+            <span className="text-[11px] text-slate-400">
+              Följer din resa: {byId[routeStops[0].id].name} → {byId[routeStops[routeStops.length - 1].id].name}
+            </span>
           </div>
         )}
 
@@ -538,13 +533,16 @@ function App() {
               <polyline key={"hl" + i} points={orthoPath(leg.line, leg.stations)} fill="none" stroke="#ffffff"
                 strokeWidth="4" strokeDasharray="10 8" opacity="0.9" />
             ))}
-            {tab === "linje" && idx > 0 && (
-              <polyline points={orthoPath(route.line, seq.slice(0, idx + 1))} fill="none" stroke="#fbbf24" strokeWidth="5" opacity="0.9" />
-            )}
+            {tab === "linje" && legs.length > 0 && legs.map((leg, i) => (
+              <polyline key={"yl" + i} points={orthoPath(leg.line, leg.stations)} fill="none" stroke="#fbbf24" strokeWidth="5" opacity="0.9" />
+            ))}
+            {tab === "linje" && idx > 0 && routeStops.slice(1, idx + 1).map((st, i) => (
+              <circle key={"pd" + i} cx={byId[st.id].x} cy={byId[st.id].y} r="9" fill="#fbbf24" stroke="#0f172a" strokeWidth="2" />
+            ))}
 
             {STATIONS.map((s) => {
-              const isSel = (tab === "linje" && seq[idx] === s.id) || (tab === "planera" && (s.id === from || s.id === to));
-              const onRoute = (tab === "linje" && seq.includes(s.id)) || (tab === "planera" && path && path.includes(s.id));
+              const isSel = (tab === "linje" && routeStops[idx] && routeStops[idx].id === s.id) || (tab === "planera" && (s.id === from || s.id === to));
+              const onRoute = (tab === "linje" && routeStops.some((st) => st.id === s.id)) || (tab === "planera" && path && path.includes(s.id));
               const r = s.transfer ? 13 : 11;
               const lp = LABEL_POS[s.lp || "above"];
               return (
@@ -586,34 +584,43 @@ function App() {
 
           {tab === "linje" && !timerOn && !timerDone && (
             <>
-              <div className="flex items-center justify-between text-[11px] text-slate-400">
-                <span>Station {idx + 1}/{seq.length} · start {byId[seq[0]].name}</span>
-                <span>slut {byId[seq[seq.length - 1]].name}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <button onClick={() => setIdx((i) => Math.max(0, i - 1))} disabled={idx === 0}
-                  className="rounded-full bg-slate-800 w-11 h-11 text-xl font-bold disabled:opacity-30">‹</button>
-                <div className="flex-1 rounded-2xl border border-slate-700 bg-slate-800/60 px-4 py-3 text-center">
-                  <div className="text-sm font-bold truncate">{byId[seq[idx]].name}</div>
-                  <div className="text-[11px] text-slate-400 mt-0.5">
-                    {minutesLeft === 0 ? "Nuvarande station" : `ca ${minutesLeft} min kvar`}
-                  </div>
+              {!routeStops.length && (
+                <div className="rounded-xl bg-slate-800/60 p-4 text-sm text-slate-300">
+                  Planera en resa i Planera resa-fliken, så bläddrar du genom just den rutten och ser tiden kvar till varje station.
                 </div>
-                <button onClick={() => setIdx((i) => Math.min(seq.length - 1, i + 1))} disabled={idx === seq.length - 1}
-                  className="rounded-full bg-slate-800 w-11 h-11 text-xl font-bold disabled:opacity-30">›</button>
-              </div>
-              <button onClick={() => startTimer(minutesLeft, byId[seq[idx]].name)} disabled={minutesLeft === 0}
-                className="w-full rounded-full px-4 py-3 text-sm font-bold text-white disabled:opacity-40"
-                style={{ backgroundColor: LINES[route.line].color }}>
-                {minutesLeft === 0 ? "Välj en station att åka till" : `Starta timer – ${minutesLeft} min till ${byId[seq[idx]].name}`}
-              </button>
-              <div className="flex flex-wrap gap-1.5 justify-center">
-                {seq.map((id, i) => (
-                  <button key={id} onClick={() => setIdx(i)}
-                    className={`h-2 rounded-full transition-all ${i === idx ? "w-6" : "w-2"}`}
-                    style={{ backgroundColor: i <= idx ? "#fbbf24" : "#475569" }} />
-                ))}
-              </div>
+              )}
+              {routeStops.length > 0 && (
+                <>
+                  <div className="flex items-center justify-between text-[11px] text-slate-400">
+                    <span>Station {idx + 1}/{routeStops.length} · start {byId[routeStops[0].id].name}</span>
+                    <span>slut {byId[routeStops[routeStops.length - 1].id].name}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button onClick={() => setIdx((i) => Math.max(0, i - 1))} disabled={idx === 0}
+                      className="rounded-full bg-slate-800 w-11 h-11 text-xl font-bold disabled:opacity-30">‹</button>
+                    <div className="flex-1 rounded-2xl border border-slate-700 bg-slate-800/60 px-4 py-3 text-center">
+                      <div className="text-sm font-bold truncate">{byId[routeStops[idx].id].name}</div>
+                      <div className="text-[11px] text-slate-400 mt-0.5">
+                        {minutesLeft === 0 ? "Nuvarande station" : `ca ${minutesLeft} min kvar`}
+                      </div>
+                    </div>
+                    <button onClick={() => setIdx((i) => Math.min(routeStops.length - 1, i + 1))} disabled={idx === routeStops.length - 1}
+                      className="rounded-full bg-slate-800 w-11 h-11 text-xl font-bold disabled:opacity-30">›</button>
+                  </div>
+                  <button onClick={() => startTimer(minutesLeft, byId[routeStops[idx].id].name)} disabled={minutesLeft === 0}
+                    className="w-full rounded-full px-4 py-3 text-sm font-bold text-white disabled:opacity-40"
+                    style={{ backgroundColor: LINES[legs[0].line].color }}>
+                    {minutesLeft === 0 ? "Välj en station att åka till" : `Starta timer – ${minutesLeft} min till ${byId[routeStops[idx].id].name}`}
+                  </button>
+                  <div className="flex flex-wrap gap-1.5 justify-center">
+                    {routeStops.map((st, i) => (
+                      <button key={st.id + i} onClick={() => setIdx(i)}
+                        className={`h-2 rounded-full transition-all ${i === idx ? "w-6" : "w-2"}`}
+                        style={{ backgroundColor: i <= idx ? "#fbbf24" : "#475569" }} />
+                    ))}
+                  </div>
+                </>
+              )}
             </>
           )}
 
