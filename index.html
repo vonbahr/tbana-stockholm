@@ -207,6 +207,41 @@ function bfs(from, to) {
   return null;
 }
 
+// Viktad sökning: restid (2 min/station) + bytesstraff (4 min per byte),
+// så att onödiga extra byten undviks även om färre stationer ger kortare path
+function bestRoute(from, to) {
+  if (from === to) return null;
+  const dist = new Map();
+  const prev = new Map();
+  const visited = new Set();
+  const pq = [{ s: from, line: null, d: 0 }];
+  while (pq.length) {
+    pq.sort((a, b) => a.d - b.d);
+    const cur = pq.shift();
+    const key = cur.s + "|" + cur.line;
+    if (visited.has(key)) continue;
+    visited.add(key);
+    if (cur.s === to) {
+      const path = [];
+      let k = key;
+      while (k) { path.unshift(k.split("|")[0]); k = prev.get(k); }
+      return path;
+    }
+    for (const nb of ADJ.get(cur.s) || []) {
+      const line = lineBetween(cur.s, nb);
+      const change = cur.line && line !== cur.line ? 4 : 0;
+      const nk = nb + "|" + line;
+      const nd = cur.d + 2 + change;
+      if (!visited.has(nk) && nd < (dist.get(nk) ?? Infinity)) {
+        dist.set(nk, nd);
+        prev.set(nk, key);
+        pq.push({ s: nb, line, d: nd });
+      }
+    }
+  }
+  return null;
+}
+
 function legsFor(path) {
   const legs = [];
   let i = 0;
@@ -355,7 +390,7 @@ function App() {
   const seq = useMemo(() => (forward ? route.stations : [...route.stations].reverse()), [route, forward]);
   useEffect(() => setIdx((i) => Math.min(i, seq.length - 1)), [seq]);
 
-  const path = useMemo(() => (from && to ? bfs(from, to) : null), [from, to]);
+  const path = useMemo(() => (from && to ? bestRoute(from, to) : null), [from, to]);
   const legs = useMemo(() => (path ? legsFor(path) : []), [path]);
   const travelMin = useMemo(() => {
     if (!legs.length) return 0;
