@@ -37,15 +37,15 @@ const STATIONS = [
   // Blå linjen
   { id: "kungstrad", name: "Kungsträdgården", x: 720, y: 340, lp: "above" },
   { id: "tc", name: "T-Centralen", x: 620, y: 340, transfer: true, lp: "ne" },
-  { id: "radhuset", name: "Rådhuset", x: 598, y: 410, lp: "left" },
+  { id: "radhuset", name: "Rådhuset", x: 480, y: 300, lp: "above" },
   { id: "fridhemsplan", name: "Fridhemsplan", x: 390, y: 340, transfer: true, lp: "se" },
   { id: "stadshagen", name: "Stadshagen", x: 390, y: 270, lp: "right" },
   { id: "vskogen", name: "Västra skogen", x: 390, y: 210, lp: "right" },
-  { id: "solna", name: "Solna centrum", x: 330, y: 150, lp: "above" },
-  { id: "nackrosen", name: "Näckrosen", x: 270, y: 90, lp: "above" },
-  { id: "kista", name: "Kista", x: 210, y: 90, lp: "below" },
-  { id: "husby", name: "Husby", x: 150, y: 90, lp: "below" },
-  { id: "akalla", name: "Akalla", x: 90, y: 90, lp: "below" },
+  { id: "solna", name: "Solna centrum", x: 390, y: 150, lp: "right" },
+  { id: "nackrosen", name: "Näckrosen", x: 390, y: 90, lp: "right" },
+  { id: "kista", name: "Kista", x: 330, y: 90, lp: "below" },
+  { id: "husby", name: "Husby", x: 270, y: 90, lp: "below" },
+  { id: "akalla", name: "Akalla", x: 210, y: 90, lp: "below" },
 
   // Röda linjen (vertikal axel, svänger västerut i söder)
   { id: "morby", name: "Mörby centrum", x: 620, y: 60, lp: "right" },
@@ -58,7 +58,7 @@ const STATIONS = [
   { id: "mariatorget", name: "Mariatorget", x: 620, y: 530, lp: "right" },
   { id: "zinkens", name: "Zinkensdamm", x: 620, y: 570, lp: "right" },
   { id: "hornstull", name: "Hornstull", x: 620, y: 610, lp: "right" },
-  { id: "liljeholmen", name: "Liljeholmen", x: 540, y: 650, lp: "below" },
+  { id: "liljeholmen", name: "Liljeholmen", x: 620, y: 650, lp: "right" },
   { id: "midsommar", name: "Midsommarkransen", x: 465, y: 650, lp: "below" },
   { id: "vastberga", name: "Västberga", x: 390, y: 650, lp: "below" },
   { id: "satra", name: "Sätra", x: 315, y: 650, lp: "below" },
@@ -83,8 +83,8 @@ const STATIONS = [
   { id: "hokar", name: "Hökarängen", x: 740, y: 615, lp: "below" },
   { id: "farsta", name: "Farsta", x: 800, y: 615, lp: "below" },
   { id: "farstastrand", name: "Farsta strand", x: 860, y: 615, lp: "below" },
-  { id: "enskede", name: "Enskede gård", x: 620, y: 710, lp: "below" },
-  { id: "hagsatra", name: "Hagsätra", x: 530, y: 710, lp: "below" },
+  { id: "enskede", name: "Enskede gård", x: 680, y: 710, lp: "below" },
+  { id: "hagsatra", name: "Hagsätra", x: 560, y: 710, lp: "below" },
 ];
 
 const byId = Object.fromEntries(STATIONS.map((s) => [s.id, s]));
@@ -98,23 +98,13 @@ const LINE_PATHS = {
 
 /* ---------- Rätvinklig ritning: L-format mellan stationer + hörnlistor ---------- */
 
-// Gröna linjens södra korridor går öster om den röda vertikalen mellan
-// T-C och Gamla stan, så att linjerna möts i rät vinkel vid båda stationerna.
-const CORNERS = {
-  "grön:tc|gamlastan": [[680, 340], [680, 430]],
-};
-
 function orthoPath(lineId, ids) {
   const pts = [];
   for (let i = 0; i < ids.length; i++) {
     const s = byId[ids[i]];
     if (i === 0) { pts.push([s.x, s.y]); continue; }
     const prev = byId[ids[i - 1]];
-    const key = `${lineId}:${prev.id}|${s.id}`;
-    const rkey = `${lineId}:${s.id}|${prev.id}`;
-    if (CORNERS[key]) { for (const c of CORNERS[key]) pts.push(c); }
-    else if (CORNERS[rkey]) { for (const c of [...CORNERS[rkey]].reverse()) pts.push(c); }
-    else if (prev.x !== s.x && prev.y !== s.y) {
+    if (prev.x !== s.x && prev.y !== s.y) {
       pts.push([s.x, prev.y]); // L-format: först horisontellt, sen vertikalt
     }
     pts.push([s.x, s.y]);
@@ -502,7 +492,7 @@ function App() {
                   <circle cx={s.x} cy={s.y} r="26" fill="transparent" />
                   {isSel && <circle cx={s.x} cy={s.y} r={r + 7} fill="none" stroke={tab === "linje" || s.id === from ? "#38bdf8" : "#f472b6"} strokeWidth="4" className="animate-pulse" />}
                   <circle cx={s.x} cy={s.y} r={r} fill="#0f172a" stroke={onRoute ? "#f1f5f9" : "#94a3b8"} strokeWidth="3" />
-                  <text x={s.x + lp.dx} y={s.y + lp.dy} textAnchor={lp.anchor} fontSize="14" fontWeight={onRoute ? 700 : 400}
+                  <text x={s.x + lp.dx} y={s.y + lp.dy} textAnchor={lp.anchor} fontSize={26 / view.k} fontWeight={onRoute ? 700 : 500}
                     fill={isSel ? "#fde68a" : onRoute ? "#e2e8f0" : "#8b99ab"} className="pointer-events-none">
                     {s.name}
                   </text>
