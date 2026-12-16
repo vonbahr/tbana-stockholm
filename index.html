@@ -39,20 +39,28 @@ const STATIONS = [
   { id: "tc", name: "T-Centralen", x: 620, y: 340, transfer: true, lp: "ne" },
   { id: "radhuset", name: "Rådhuset", x: 480, y: 300, lp: "above" },
   { id: "fridhemsplan", name: "Fridhemsplan", x: 390, y: 340, transfer: true, lp: "se" },
-  { id: "stadshagen", name: "Stadshagen", x: 390, y: 270, lp: "right" },
-  { id: "vskogen", name: "Västra skogen", x: 390, y: 210, lp: "right" },
-  { id: "solna", name: "Solna centrum", x: 390, y: 150, lp: "right" },
-  { id: "nackrosen", name: "Näckrosen", x: 390, y: 90, lp: "right" },
-  { id: "kista", name: "Kista", x: 330, y: 90, lp: "below" },
-  { id: "husby", name: "Husby", x: 270, y: 90, lp: "below" },
-  { id: "akalla", name: "Akalla", x: 210, y: 90, lp: "below" },
+  { id: "stadshagen", name: "Stadshagen", x: 390, y: 275, lp: "right" },
+  { id: "vskogen", name: "Västra skogen", x: 390, y: 240, lp: "right" },
+  { id: "huvudsta", name: "Huvudsta", x: 390, y: 205, lp: "right" },
+  { id: "solna", name: "Solna centrum", x: 390, y: 170, lp: "right" },
+  { id: "nackrosen", name: "Näckrosen", x: 390, y: 135, lp: "right" },
+  { id: "kista", name: "Kista", x: 320, y: 135, lp: "below" },
+  { id: "husby", name: "Husby", x: 250, y: 135, lp: "below" },
+  { id: "akalla", name: "Akalla", x: 180, y: 135, lp: "below" },
+  { id: "rinkeby", name: "Rinkeby", x: 350, y: 75, lp: "above" },
+  { id: "tensta", name: "Tensta", x: 270, y: 75, lp: "above" },
+  { id: "hjulsta", name: "Hjulsta", x: 190, y: 75, lp: "above" },
 
   // Röda linjen (vertikal axel, svänger västerut i söder)
-  { id: "morby", name: "Mörby centrum", x: 620, y: 60, lp: "right" },
-  { id: "danderyd", name: "Danderyds sjukhus", x: 620, y: 120, lp: "right" },
-  { id: "bergshamra", name: "Bergshamra", x: 620, y: 180, lp: "right" },
-  { id: "universitet", name: "Universitetet", x: 620, y: 240, lp: "right" },
-  { id: "ostermalm", name: "Östermalmstorg", x: 620, y: 295, lp: "right" },
+  { id: "morby", name: "Mörby centrum", x: 620, y: 100, lp: "right" },
+  { id: "danderyd", name: "Danderyds sjukhus", x: 620, y: 135, lp: "right" },
+  { id: "bergshamra", name: "Bergshamra", x: 620, y: 170, lp: "right" },
+  { id: "universitet", name: "Universitetet", x: 620, y: 205, lp: "right" },
+  { id: "tekniska", name: "Tekniska högskolan", x: 620, y: 240, lp: "right" },
+  { id: "karlaplan", name: "Karlaplan", x: 620, y: 275, lp: "left" },
+  { id: "ostermalm", name: "Östermalmstorg", x: 620, y: 310, lp: "right" },
+  { id: "gadet", name: "Gärdet", x: 690, y: 275, lp: "above" },
+  { id: "ropsten", name: "Ropsten", x: 760, y: 275, lp: "right" },
   { id: "gamlastan", name: "Gamla stan", x: 620, y: 430, transfer: true, lp: "left" },
   { id: "slussen", name: "Slussen", x: 620, y: 480, lp: "right" },
   { id: "mariatorget", name: "Mariatorget", x: 620, y: 530, lp: "right" },
@@ -90,10 +98,35 @@ const STATIONS = [
 const byId = Object.fromEntries(STATIONS.map((s) => [s.id, s]));
 
 const LINE_PATHS = {
-  blå: ["kungstrad","tc","radhuset","fridhemsplan","stadshagen","vskogen","solna","nackrosen","kista","husby","akalla"],
-  röd: ["morby","danderyd","bergshamra","universitet","ostermalm","tc","gamlastan","slussen","mariatorget","zinkens","hornstull","liljeholmen","midsommar","vastberga","satra","bredang","fruangen","norsborg"],
+  blå: ["kungstrad","tc","radhuset","fridhemsplan","stadshagen","vskogen","huvudsta","solna","nackrosen","kista","husby","akalla"],
+  blåHjulsta: ["nackrosen","rinkeby","tensta","hjulsta"],
+  röd: ["morby","danderyd","bergshamra","universitet","tekniska","karlaplan","ostermalm","tc","gamlastan","slussen","mariatorget","zinkens","hornstull","liljeholmen","midsommar","vastberga","satra","bredang","fruangen","norsborg"],
+  rödRopsten: ["karlaplan","gadet","ropsten"],
   grön: ["akeshov","brommaplan","alvik","kristineberg","thorilds","fridhemsplan","sterik","odenplan","radmansgatan","hotorget","tc","gamlastan","medborgar","skanstull","gullmarsplan","globen","hokar","farsta","farstastrand"],
   grönSyd: ["globen","enskede","hagsatra"],
+};
+
+// Riktiga linjenummer per slutdestination (tjänster, inte bara grenar)
+const SIGN_NUM = {
+  akalla: "11", hjulsta: "10", kungstrad: "10/11",
+  ropsten: "13", norsborg: "13", morby: "14", fruangen: "14",
+  farstastrand: "18", hagsatra: "17/19", akeshov: "17/18/19",
+};
+
+// Tjänster: hur tågen faktiskt går (13 Ropsten–Norsborg, 14 Mörby–Fruängen osv.)
+const SERVICES = {
+  blå: [
+    LINE_PATHS.blå, // 11: Kungsträdgården–Akalla
+    [...LINE_PATHS.blå.slice(0, 9), "rinkeby", "tensta", "hjulsta"], // 10: Kungsträdgården–Hjulsta
+  ],
+  röd: [
+    ["ropsten", "gadet", ...LINE_PATHS.röd.slice(5)], // 13: Ropsten–Norsborg
+    [...LINE_PATHS.röd.slice(0, 19)], // 14: Mörby centrum–Fruängen
+  ],
+  grön: [
+    LINE_PATHS.grön, // 18: Åkeshov–Farsta strand
+    [...LINE_PATHS.grön.slice(0, 17), "enskede", "hagsatra"], // 17/19: Åkeshov–Hagsätra
+  ],
 };
 
 /* ---------- Rätvinklig ritning: L-format mellan stationer + hörnlistor ---------- */
@@ -137,8 +170,9 @@ for (const path of Object.values(LINE_PATHS)) {
 }
 
 const EDGE_LINES = new Map();
+const LINE_OF_KEY = { blå: "blå", blåHjulsta: "blå", röd: "röd", rödRopsten: "röd", grön: "grön", grönSyd: "grön" };
 for (const [key, path] of Object.entries(LINE_PATHS)) {
-  const lineId = key === "grönSyd" ? "grön" : key;
+  const lineId = LINE_OF_KEY[key] || key;
   for (let i = 0; i < path.length - 1; i++) {
     const k = [path[i], path[i + 1]].sort().join("|");
     if (!EDGE_LINES.has(k)) EDGE_LINES.set(k, new Set());
@@ -192,17 +226,11 @@ function legsFor(path) {
 
 /* ---------- Riktning + slutdestinationer ---------- */
 
-const TERMINI = { blå: ["akalla","kungstrad"], röd: ["morby","norsborg","fruangen"], grön: ["akeshov","farstastrand","hagsatra"] };
-
-const DIRECTED_PATHS = {
-  blå: [LINE_PATHS.blå, [...LINE_PATHS.blå].reverse()],
-  röd: [LINE_PATHS.röd, [...LINE_PATHS.röd].reverse()],
-  grön: [
-    LINE_PATHS.grön, [...LINE_PATHS.grön].reverse(),
-    [...LINE_PATHS.grön.slice(0, 17), "enskede", "hagsatra"],
-    [...[...LINE_PATHS.grön.slice(0, 17), "enskede", "hagsatra"]].reverse(),
-  ],
-};
+// Riktade tjänstvägar: varje riktning av varje tågtjänst
+const DIRECTED_PATHS = {};
+for (const [lineId, services] of Object.entries(SERVICES)) {
+  DIRECTED_PATHS[lineId] = services.flatMap((p) => [p, [...p].reverse()]);
+}
 
 function compassDir(fromId, toId) {
   const a = byId[fromId], b = byId[toId];
@@ -217,10 +245,7 @@ function destSignsFor(leg) {
     const i = D.indexOf(leg.stations[0]);
     if (i < 0) continue;
     if (!leg.stations.every((s, k) => D[i + k] === s)) continue;
-    const alightIdx = i + leg.stations.length - 1;
-    for (const t of TERMINI[leg.line]) {
-      if (D.indexOf(t) >= alightIdx) names.add(t);
-    }
+    names.add(D[D.length - 1]); // tjänstens slutdestination i färdriktningen
   }
   if (!names.size) names.add(leg.stations[leg.stations.length - 1]);
   return [...names];
@@ -320,7 +345,9 @@ function App() {
 
   const route = useMemo(() => {
     if (routeId === "rod") return { line: "röd", stations: LINE_PATHS.röd };
+    if (routeId === "rod-ropsten") return { line: "röd", stations: SERVICES.röd[0] };
     if (routeId === "bla") return { line: "blå", stations: LINE_PATHS.blå };
+    if (routeId === "bla-hjulsta") return { line: "blå", stations: SERVICES.blå[1] };
     if (routeId === "gron-farsta") return { line: "grön", stations: LINE_PATHS.grön };
     return { line: "grön", stations: [...LINE_PATHS.grön.slice(0, 17), "enskede", "hagsatra"] };
   }, [routeId]);
@@ -421,7 +448,7 @@ function App() {
 
         {tab === "linje" && (
           <div className="px-5 mt-2 flex flex-wrap items-center gap-2">
-            {[["rod","Röda linjen"],["bla","Blå linjen"],["gron-farsta","Gröna – Farsta strand"],["gron-hagsatra","Gröna – Hagsätra"]].map(([id, label]) => (
+            {[["rod","Röda – Mörby centrum"],["rod-ropsten","Röda – Ropsten"],["bla","Blå – Akalla"],["bla-hjulsta","Blå – Hjulsta"],["gron-farsta","Gröna – Farsta strand"],["gron-hagsatra","Gröna – Hagsätra"]].map(([id, label]) => (
               <button key={id} onClick={() => setRouteId(id)}
                 className={`px-3 py-1.5 rounded-full text-[11px] font-bold ${routeId === id ? "text-white" : "text-slate-300 bg-slate-800"}`}
                 style={routeId === id ? { backgroundColor: LINES[route.line].color } : {}}>
@@ -465,14 +492,11 @@ function App() {
             <rect width="1000" height="780" fill="url(#grid)" />
 
             {/* linjer */}
-            {["blå","röd","grön"].map((lineId) => (
-              <polyline key={lineId} points={orthoPath(lineId, LINE_PATHS[lineId])} fill="none"
-                stroke={LINES[lineId].color} strokeWidth="16" strokeLinecap="round" strokeLinejoin="round"
-                opacity={activeLines.has(lineId) ? 0.95 : 0.25} />
+            {Object.entries(LINE_PATHS).map(([key, st]) => (
+              <polyline key={key} points={orthoPath(LINE_OF_KEY[key] || key, st)} fill="none"
+                stroke={LINES[LINE_OF_KEY[key] || key].color} strokeWidth="16" strokeLinecap="round" strokeLinejoin="round"
+                opacity={activeLines.has(LINE_OF_KEY[key] || key) ? 0.95 : 0.25} />
             ))}
-            <polyline points={orthoPath("grön", LINE_PATHS.grönSyd)} fill="none"
-              stroke={LINES.grön.color} strokeWidth="16" strokeLinecap="round" strokeLinejoin="round"
-              opacity={activeLines.has("grön") ? 0.95 : 0.25} />
 
             {tab === "planera" && legs.length > 0 && legs.map((leg, i) => (
               <polyline key={"hl" + i} points={orthoPath(leg.line, leg.stations)} fill="none" stroke="#ffffff"
@@ -585,7 +609,7 @@ function App() {
                               {signs.map((s) => (
                                 <span key={s} className="text-[10px] font-bold text-white px-2 py-0.5 rounded-full"
                                   style={{ backgroundColor: L.color }}>
-                                  {L.num.split("/")[0]} {byId[s].name}
+                                  {SIGN_NUM[s] || L.num.split("/")[0]} {byId[s].name}
                                 </span>
                               ))}
                               <span className="text-[10px] text-slate-400">– alla funkar</span>
