@@ -7,7 +7,7 @@
 <script src="https://cdn.tailwindcss.com"></script>
 <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
 <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7/babel.min.js"></script>
 </head>
 <body class="bg-slate-900">
 <div id="root"><div id="boot" style="color:#94a3b8;padding:24px;font-family:system-ui,sans-serif">Laddar appen…</div></div>
@@ -606,7 +606,7 @@ try {
   if (typeof React === "undefined") throw new Error("CDN: React laddades inte.");
   if (typeof ReactDOM === "undefined") throw new Error("CDN: ReactDOM laddades inte.");
   var src = document.getElementById("app-src").textContent;
-  var out = Babel.transform(src, { presets: ["react"] }).code;
+  var out = Babel.transform(src, { presets: [["react", { runtime: "classic" }]] }).code;
   var wrapped = "try {\n" + out + "\n} catch (e) { window.__showErr(e.name + ': ' + e.message + ' | ' + e.stack); }";
   new Function(wrapped)();
   var rootEl = document.getElementById("root");
