@@ -428,10 +428,13 @@ function App() {
       setSecondsLeft(left);
       if (left <= 0) {
         setTimerOn(false);
+        setTimerTarget(null);
         if (armed.current) {
           armed.current = false;
           if (typeof navigator !== "undefined" && navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 300]);
         }
+        // Hoppa automatiskt vidare till nästa station i resan
+        setIdx((i) => i + 1);
         try { localStorage.removeItem("tbanaTimer"); } catch (e) {}
       }
     };
@@ -444,7 +447,7 @@ function App() {
 
   const minutesLeft = routeStops[idx] ? routeStops[idx].min : 0;
   const mmss = `${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, "0")}`;
-  const timerDone = !timerOn && secondsLeft === 0 && timerTarget !== null;
+  const timerDone = false;
 
   function startTimer(mins, target) {
     const end = Date.now() + mins * 60000;
@@ -507,7 +510,7 @@ function App() {
 
   return (
     <div className="min-h-screen bg-slate-900 text-slate-100 flex items-start justify-center p-0" style={{ fontFamily: "system-ui, sans-serif" }}>
-      <div className="w-full rounded-none bg-slate-950 overflow-hidden">
+      <div className="w-full h-screen rounded-none bg-slate-950 overflow-hidden flex flex-col">
 
         <div className="px-5 pt-4 pb-3 flex items-center justify-between">
           <div>
@@ -557,8 +560,8 @@ function App() {
         )}
 
         {/* Karta – rätvinkligt rutnät, zoom & pan */}
-        <div className="relative mt-3 bg-slate-900/60">
-          <svg ref={svgRef} viewBox="0 0 1000 780" className="w-full touch-none cursor-grab active:cursor-grabbing"
+        <div className="relative flex-1 min-h-0 mt-2 mx-2 rounded-xl bg-slate-900/60 overflow-hidden">
+          <svg ref={svgRef} viewBox="0 0 1000 780" preserveAspectRatio="xMidYMid meet" className="absolute inset-0 w-full h-full touch-none cursor-grab active:cursor-grabbing"
             onPointerDown={pDown} onPointerMove={pMove} onPointerUp={pUp} onPointerCancel={pUp}>
             <g transform={`translate(${view.tx} ${view.ty}) scale(${view.k})`}>
             {/* bakgrundsrutor för rutnätskänsla */}
@@ -627,13 +630,8 @@ function App() {
               <button onClick={cancelTimer} className="mt-2 text-xs font-bold text-slate-400 underline">Avbryt timer</button>
             </div>
           )}
-          {timerDone && (
-            <div className="rounded-xl bg-amber-400 text-slate-900 p-4 font-bold text-center animate-pulse">
-              📳 Dags att gå av! Du borde vara vid {timerTarget} nu.
-            </div>
-          )}
 
-          {tab === "linje" && !timerOn && !timerDone && (
+          {tab === "linje" && !timerOn && (
             <>
               {!routeStops.length && (
                 <div className="rounded-xl bg-slate-800/60 p-4 text-sm text-slate-300">
@@ -675,7 +673,7 @@ function App() {
             </>
           )}
 
-          {tab === "planera" && !timerOn && !timerDone && (
+          {tab === "planera" && !timerOn && (
             <>
               {!legs.length && (
                 <div className="rounded-xl bg-slate-800/60 p-4 text-sm text-slate-300">
