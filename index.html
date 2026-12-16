@@ -256,7 +256,6 @@ function App() {
   // Zoom & pan
   const [view, setView] = useState({ k: 1, tx: 0, ty: 0 });
   const svgRef = useRef(null);
-  const dragRef = useRef(null);
 
   useEffect(() => {
     const el = svgRef.current;
@@ -275,21 +274,50 @@ function App() {
     return () => el.removeEventListener("wheel", onWheel);
   }, []);
 
+  const pointers = useRef(new Map());
+  const moved = useRef(false);
+  const pinchPrev = useRef(null);
+
   function pDown(e) {
     svgRef.current.setPointerCapture(e.pointerId);
-    dragRef.current = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    moved.current = false;
+    pinchPrev.current = null;
   }
   function pMove(e) {
-    const d = dragRef.current;
-    if (!d || d.id !== e.pointerId) return;
-    const dx = e.clientX - d.x, dy = e.clientY - d.y;
-    if (Math.abs(dx) + Math.abs(dy) > 4) d.moved = true;
-    if (!d.moved) return;
-    d.x = e.clientX; d.y = e.clientY;
+    const pts = pointers.current;
+    if (!pts.has(e.pointerId)) return;
+    const prev = pts.get(e.pointerId);
+    const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
+    if (Math.abs(dx) + Math.abs(dy) > 4) moved.current = true;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
     const rect = svgRef.current.getBoundingClientRect();
-    setView((v) => ({ ...v, tx: v.tx + (dx / rect.width) * 1000, ty: v.ty + (dy / rect.height) * 780 }));
+
+    if (pts.size >= 2) {
+      // Nyp-zoom: skala runt mittpunkten mellan två fingrar
+      const [a, b] = [...pts.values()];
+      const dist = Math.hypot(a.x - b.x, a.y - b.y);
+      const mid = [(a.x + b.x) / 2, (a.y + b.y) / 2];
+      if (pinchPrev.current) {
+        const [prevDist] = pinchPrev.current;
+        const mx = ((mid[0] - rect.left) / rect.width) * 1000;
+        const my = ((mid[1] - rect.top) / rect.height) * 780;
+        setView((v) => {
+          const k = Math.min(6, Math.max(1, v.k * (dist / prevDist)));
+          return { k, tx: mx - (mx - v.tx) * k / v.k, ty: my - (my - v.ty) * k / v.k };
+        });
+      }
+      pinchPrev.current = [dist, mid];
+    } else if (moved.current) {
+      // Pan med ett finger
+      setView((v) => ({ ...v, tx: v.tx + (dx / rect.width) * 1000, ty: v.ty + (dy / rect.height) * 780 }));
+    }
   }
-  function pUp() { setTimeout(() => { dragRef.current = null; }, 0); }
+  function pUp(e) {
+    pointers.current.delete(e.pointerId);
+    pinchPrev.current = null;
+    setTimeout(() => { moved.current = false; }, 0);
+  }
 
   function zoomBy(factor) {
     setView((v) => {
@@ -352,7 +380,7 @@ function App() {
   }
 
   function onMapClick(id) {
-    if (dragRef.current && dragRef.current.moved) return;
+    if (moved.current) return;
     if (tab === "planera") {
       if (pickMode === "from") { setFrom(id); setPickMode("to"); }
       else { setTo(id); setPickMode("from"); }
