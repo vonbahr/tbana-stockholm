@@ -607,10 +607,13 @@ try {
   if (typeof ReactDOM === "undefined") throw new Error("CDN: ReactDOM laddades inte.");
   var src = document.getElementById("app-src").textContent;
   var out = Babel.transform(src, { presets: [["react", { runtime: "classic" }]] }).code;
-  var wrapped = "try {\n" + out + "\n} catch (e) { window.__showErr(e.name + ': ' + e.message + ' | ' + e.stack); }";
-  new Function(wrapped)();
-  var rootEl = document.getElementById("root");
-  if (rootEl.querySelector("#boot")) throw new Error("Koden körde men appen renderade inte.");
+  new Function(out)();
+  setTimeout(function () {
+    var rootEl = document.getElementById("root");
+    if (rootEl && rootEl.querySelector("#boot")) {
+      window.__showErr("Appen renderade inte inom 5 sekunder.");
+    }
+  }, 5000);
 } catch (e) {
   window.__showErr((e && e.name ? e.name + ": " + e.message : "") + " || " + (e && e.stack ? e.stack : String(e)));
 }
