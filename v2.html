@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>T-bana Stockholm</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body class="bg-slate-900">
+<div id="root"><div id="boot" style="color:#94a3b8;padding:24px;font-family:system-ui,sans-serif">Laddar appen…</div></div>
+<script>
+window.__showErr = function (m) {
+  var el = document.getElementById("boot") || document.getElementById("root");
+  el.innerHTML = '<pre style="color:#f87171;background:#0f172a;padding:24px;white-space:pre-wrap;font-size:12px;font-family:monospace">FEL: ' + String(m) + '</pre>';
+};
+window.onerror = function (m, s, l) { window.__showErr(m + (l ? " (rad " + l + ")" : "")); };
+</script>
+<script type="text/plain" id="app-src">
+
+
+/* ---------- Data: fyrkantigt (rätvinkligt) tunnelbanenät ---------- */
+
+const LINES = {
+  blå: { num: "10/11", name: "Blå linjen", color: "#0f6bb4" },
+  röd: { num: "13/14", name: "Röda linjen", color: "#d0021b" },
+  grön: { num: "17/18/19", name: "Gröna linjen", color: "#00844a" },
+};
+
+// Nätet ligger på ett rutnät: gröna linjen är horisontell, röda vertikal,
+// de möts i rät vinkel vid T-Centralen och Gamla stan. Blå korsar rätvinkligt
+// vid Fridhemsplan. Alla brytningar går i 90 grader.
+const STATIONS = [
+  // Blå linjen
+  { id: "kungstrad", name: "Kungsträdgården", x: 720, y: 340, lp: "above" },
+  { id: "tc", name: "T-Centralen", x: 620, y: 340, transfer: true, lp: "ne" },
+  { id: "radhuset", name: "Rådhuset", x: 598, y: 410, lp: "left" },
+  { id: "fridhemsplan", name: "Fridhemsplan", x: 390, y: 340, transfer: true, lp: "se" },
+  { id: "stadshagen", name: "Stadshagen", x: 390, y: 270, lp: "right" },
+  { id: "vskogen", name: "Västra skogen", x: 390, y: 210, lp: "right" },
+  { id: "solna", name: "Solna centrum", x: 330, y: 150, lp: "above" },
+  { id: "nackrosen", name: "Näckrosen", x: 270, y: 90, lp: "above" },
+  { id: "kista", name: "Kista", x: 210, y: 90, lp: "below" },
+  { id: "husby", name: "Husby", x: 150, y: 90, lp: "below" },
+  { id: "akalla", name: "Akalla", x: 90, y: 90, lp: "below" },
+
+  // Röda linjen (vertikal axel, svänger västerut i söder)
+  { id: "morby", name: "Mörby centrum", x: 620, y: 60, lp: "right" },
+  { id: "danderyd", name: "Danderyds sjukhus", x: 620, y: 120, lp: "right" },
+  { id: "bergshamra", name: "Bergshamra", x: 620, y: 180, lp: "right" },
+  { id: "universitet", name: "Universitetet", x: 620, y: 240, lp: "right" },
+  { id: "ostermalm", name: "Östermalmstorg", x: 620, y: 295, lp: "right" },
+  { id: "gamlastan", name: "Gamla stan", x: 620, y: 430, transfer: true, lp: "left" },
+  { id: "slussen", name: "Slussen", x: 620, y: 480, lp: "right" },
+  { id: "mariatorget", name: "Mariatorget", x: 620, y: 530, lp: "right" },
+  { id: "zinkens", name: "Zinkensdamm", x: 620, y: 570, lp: "right" },
+  { id: "hornstull", name: "Hornstull", x: 620, y: 610, lp: "right" },
+  { id: "liljeholmen", name: "Liljeholmen", x: 540, y: 650, lp: "below" },
+  { id: "midsommar", name: "Midsommarkransen", x: 465, y: 650, lp: "below" },
+  { id: "vastberga", name: "Västberga", x: 390, y: 650, lp: "below" },
+  { id: "satra", name: "Sätra", x: 315, y: 650, lp: "below" },
+  { id: "bredang", name: "Bredäng", x: 245, y: 650, lp: "below" },
+  { id: "fruangen", name: "Fruängen", x: 175, y: 650, lp: "below" },
+  { id: "norsborg", name: "Norsborg", x: 105, y: 650, lp: "below" },
+
+  // Gröna linjen (horisontell axel, svänger söderut vid T-C)
+  { id: "akeshov", name: "Åkeshov", x: 100, y: 340, lp: "below" },
+  { id: "brommaplan", name: "Brommaplan", x: 160, y: 340, lp: "below" },
+  { id: "alvik", name: "Alvik", x: 220, y: 340, lp: "below" },
+  { id: "kristineberg", name: "Kristineberg", x: 275, y: 340, lp: "below" },
+  { id: "thorilds", name: "Thorildsplan", x: 330, y: 340, lp: "below" },
+  { id: "sterik", name: "S:t Eriksplan", x: 450, y: 340, lp: "below" },
+  { id: "odenplan", name: "Odenplan", x: 500, y: 340, lp: "below" },
+  { id: "radmansgatan", name: "Rådmansgatan", x: 540, y: 340, lp: "below" },
+  { id: "hotorget", name: "Hötorget", x: 575, y: 340, lp: "below" },
+  { id: "medborgar", name: "Medborgarplatsen", x: 680, y: 470, lp: "right" },
+  { id: "skanstull", name: "Skanstull", x: 680, y: 505, lp: "right" },
+  { id: "gullmarsplan", name: "Gullmarsplan", x: 680, y: 540, lp: "right" },
+  { id: "globen", name: "Globen", x: 680, y: 575, lp: "left" },
+  { id: "hokar", name: "Hökarängen", x: 740, y: 615, lp: "below" },
+  { id: "farsta", name: "Farsta", x: 800, y: 615, lp: "below" },
+  { id: "farstastrand", name: "Farsta strand", x: 860, y: 615, lp: "below" },
+  { id: "enskede", name: "Enskede gård", x: 620, y: 710, lp: "below" },
+  { id: "hagsatra", name: "Hagsätra", x: 530, y: 710, lp: "below" },
+];
+
+const byId = Object.fromEntries(STATIONS.map((s) => [s.id, s]));
+
+const LINE_PATHS = {
+  blå: ["kungstrad","tc","radhuset","fridhemsplan","stadshagen","vskogen","solna","nackrosen","kista","husby","akalla"],
+  röd: ["morby","danderyd","bergshamra","universitet","ostermalm","tc","gamlastan","slussen","mariatorget","zinkens","hornstull","liljeholmen","midsommar","vastberga","satra","bredang","fruangen","norsborg"],
+  grön: ["akeshov","brommaplan","alvik","kristineberg","thorilds","fridhemsplan","sterik","odenplan","radmansgatan","hotorget","tc","gamlastan","medborgar","skanstull","gullmarsplan","globen","hokar","farsta","farstastrand"],
+  grönSyd: ["globen","enskede","hagsatra"],
+};
+
+/* ---------- Rätvinklig ritning: L-format mellan stationer + hörnlistor ---------- */
+
+// Gröna linjens södra korridor går öster om den röda vertikalen mellan
+// T-C och Gamla stan, så att linjerna möts i rät vinkel vid båda stationerna.
+const CORNERS = {
+  "grön:tc|gamlastan": [[680, 340], [680, 430]],
+};
+
+function orthoPath(lineId, ids) {
+  const pts = [];
+  for (let i = 0; i < ids.length; i++) {
+    const s = byId[ids[i]];
+    if (i === 0) { pts.push([s.x, s.y]); continue; }
+    const prev = byId[ids[i - 1]];
+    const key = `${lineId}:${prev.id}|${s.id}`;
+    const rkey = `${lineId}:${s.id}|${prev.id}`;
+    if (CORNERS[key]) { for (const c of CORNERS[key]) pts.push(c); }
+    else if (CORNERS[rkey]) { for (const c of [...CORNERS[rkey]].reverse()) pts.push(c); }
+    else if (prev.x !== s.x && prev.y !== s.y) {
+      pts.push([s.x, prev.y]); // L-format: först horisontellt, sen vertikalt
+    }
+    pts.push([s.x, s.y]);
+  }
+  return pts.map((p) => p.join(",")).join(" ");
+}
+
+const LABEL_POS = {
+  above: { dx: 0, dy: -20, anchor: "middle" },
+  below: { dx: 0, dy: 22, anchor: "middle" },
+  left: { dx: -18, dy: 4, anchor: "end" },
+  right: { dx: 18, dy: 4, anchor: "start" },
+  ne: { dx: 16, dy: -14, anchor: "start" },
+  se: { dx: 16, dy: 18, anchor: "start" },
+  nw: { dx: -16, dy: -14, anchor: "end" },
+  sw: { dx: -16, dy: 18, anchor: "end" },
+};
+
+/* ---------- Graf + routing ---------- */
+
+const ADJ = new Map();
+function addEdge(a, b) {
+  if (!ADJ.has(a)) ADJ.set(a, new Set());
+  if (!ADJ.has(b)) ADJ.set(b, new Set());
+  ADJ.get(a).add(b);
+  ADJ.get(b).add(a);
+}
+for (const path of Object.values(LINE_PATHS)) {
+  for (let i = 0; i < path.length - 1; i++) addEdge(path[i], path[i + 1]);
+}
+
+const EDGE_LINES = new Map();
+for (const [key, path] of Object.entries(LINE_PATHS)) {
+  const lineId = key === "grönSyd" ? "grön" : key;
+  for (let i = 0; i < path.length - 1; i++) {
+    const k = [path[i], path[i + 1]].sort().join("|");
+    if (!EDGE_LINES.has(k)) EDGE_LINES.set(k, new Set());
+    EDGE_LINES.get(k).add(lineId);
+  }
+}
+
+function lineBetween(a, b) {
+  const set = EDGE_LINES.get([a, b].sort().join("|"));
+  return set ? [...set][0] : null;
+}
+
+function bfs(from, to) {
+  if (from === to) return null;
+  const prev = new Map([[from, null]]);
+  const q = [from];
+  while (q.length) {
+    const cur = q.shift();
+    for (const nb of ADJ.get(cur) || []) {
+      if (!prev.has(nb)) {
+        prev.set(nb, cur);
+        if (nb === to) {
+          const path = [to];
+          let p = cur;
+          while (p) { path.unshift(p); p = prev.get(p); }
+          return path;
+        }
+        q.push(nb);
+      }
+    }
+  }
+  return null;
+}
+
+function legsFor(path) {
+  const legs = [];
+  let i = 0;
+  while (i < path.length - 1) {
+    let best = null;
+    for (const lineId of Object.keys(LINES)) {
+      let j = i;
+      while (j < path.length - 1 && lineBetween(path[j], path[j + 1]) === lineId) j++;
+      if (j > i && (!best || j > best.end)) best = { line: lineId, end: j };
+    }
+    if (!best) break;
+    legs.push({ line: best.line, stations: path.slice(i, best.end + 1) });
+    i = best.end;
+  }
+  return legs;
+}
+
+/* ---------- Riktning + slutdestinationer ---------- */
+
+const TERMINI = { blå: ["akalla","kungstrad"], röd: ["morby","norsborg","fruangen"], grön: ["akeshov","farstastrand","hagsatra"] };
+
+const DIRECTED_PATHS = {
+  blå: [LINE_PATHS.blå, [...LINE_PATHS.blå].reverse()],
+  röd: [LINE_PATHS.röd, [...LINE_PATHS.röd].reverse()],
+  grön: [
+    LINE_PATHS.grön, [...LINE_PATHS.grön].reverse(),
+    [...LINE_PATHS.grön.slice(0, 17), "enskede", "hagsatra"],
+    [...[...LINE_PATHS.grön.slice(0, 17), "enskede", "hagsatra"]].reverse(),
+  ],
+};
+
+function compassDir(fromId, toId) {
+  const a = byId[fromId], b = byId[toId];
+  const ang = (Math.atan2(b.x - a.x, -(b.y - a.y)) * 180) / Math.PI;
+  const dirs = ["norrut","nordost","österut","sydost","söderut","sydväst","västerut","nordväst"];
+  return dirs[Math.round(((ang + 360) % 360) / 45) % 8];
+}
+
+function destSignsFor(leg) {
+  const names = new Set();
+  for (const D of DIRECTED_PATHS[leg.line]) {
+    const i = D.indexOf(leg.stations[0]);
+    if (i < 0) continue;
+    if (!leg.stations.every((s, k) => D[i + k] === s)) continue;
+    const alightIdx = i + leg.stations.length - 1;
+    for (const t of TERMINI[leg.line]) {
+      if (D.indexOf(t) >= alightIdx) names.add(t);
+    }
+  }
+  if (!names.size) names.add(leg.stations[leg.stations.length - 1]);
+  return [...names];
+}
+
+/* ---------- App ---------- */
+
+const MIN_PER_STATION = 2;
+
+function App() {
+  const [tab, setTab] = useState("linje"); // linje | planera
+  const [routeId, setRouteId] = useState("rod");
+  const [forward, setForward] = useState(true);
+  const [idx, setIdx] = useState(0);
+  const [from, setFrom] = useState(null);
+  const [to, setTo] = useState(null);
+  const [pickMode, setPickMode] = useState("from");
+  const [timerOn, setTimerOn] = useState(false);
+  const [secondsLeft, setSecondsLeft] = useState(0);
+  const [timerTarget, setTimerTarget] = useState(null);
+  const armed = useRef(false);
+
+  // Zoom & pan
+  const [view, setView] = useState({ k: 1, tx: 0, ty: 0 });
+  const svgRef = useRef(null);
+  const dragRef = useRef(null);
+
+  useEffect(() => {
+    const el = svgRef.current;
+    if (!el) return;
+    const onWheel = (e) => {
+      e.preventDefault();
+      const rect = el.getBoundingClientRect();
+      const mx = ((e.clientX - rect.left) / rect.width) * 1000;
+      const my = ((e.clientY - rect.top) / rect.height) * 780;
+      setView((v) => {
+        const k = Math.min(6, Math.max(1, v.k * (e.deltaY < 0 ? 1.15 : 1 / 1.15)));
+        return { k, tx: mx - (mx - v.tx) * k / v.k, ty: my - (my - v.ty) * k / v.k };
+      });
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, []);
+
+  function pDown(e) {
+    svgRef.current.setPointerCapture(e.pointerId);
+    dragRef.current = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
+  }
+  function pMove(e) {
+    const d = dragRef.current;
+    if (!d || d.id !== e.pointerId) return;
+    const dx = e.clientX - d.x, dy = e.clientY - d.y;
+    if (Math.abs(dx) + Math.abs(dy) > 4) d.moved = true;
+    if (!d.moved) return;
+    d.x = e.clientX; d.y = e.clientY;
+    const rect = svgRef.current.getBoundingClientRect();
+    setView((v) => ({ ...v, tx: v.tx + (dx / rect.width) * 1000, ty: v.ty + (dy / rect.height) * 780 }));
+  }
+  function pUp() { setTimeout(() => { dragRef.current = null; }, 0); }
+
+  function zoomBy(factor) {
+    setView((v) => {
+      const k = Math.min(6, Math.max(1, v.k * factor));
+      const cx = 500, cy = 390;
+      return { k, tx: cx - (cx - v.tx) * k / v.k, ty: cy - (cy - v.ty) * k / v.k };
+    });
+  }
+
+
+  const route = useMemo(() => {
+    if (routeId === "rod") return { line: "röd", stations: LINE_PATHS.röd };
+    if (routeId === "bla") return { line: "blå", stations: LINE_PATHS.blå };
+    if (routeId === "gron-farsta") return { line: "grön", stations: LINE_PATHS.grön };
+    return { line: "grön", stations: [...LINE_PATHS.grön.slice(0, 17), "enskede", "hagsatra"] };
+  }, [routeId]);
+
+  const seq = useMemo(() => (forward ? route.stations : [...route.stations].reverse()), [route, forward]);
+  useEffect(() => setIdx((i) => Math.min(i, seq.length - 1)), [seq]);
+
+  const path = useMemo(() => (from && to ? bfs(from, to) : null), [from, to]);
+  const legs = useMemo(() => (path ? legsFor(path) : []), [path]);
+  const travelMin = useMemo(() => {
+    if (!legs.length) return 0;
+    const steps = legs.reduce((n, l) => n + l.stations.length, 0) - legs.length;
+    return steps * MIN_PER_STATION + (legs.length - 1) * 4;
+  }, [legs]);
+
+  useEffect(() => {
+    if (!timerOn) return;
+    const t = setInterval(() => {
+      setSecondsLeft((s) => {
+        if (s <= 1) { setTimerOn(false); return 0; }
+        return s - 1;
+      });
+    }, 1000);
+    return () => clearInterval(t);
+  }, [timerOn]);
+
+  useEffect(() => {
+    if (!timerOn && secondsLeft === 0 && armed.current) {
+      armed.current = false;
+      if (typeof navigator !== "undefined" && navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 300]);
+    }
+  }, [timerOn, secondsLeft]);
+
+  const minutesLeft = idx * MIN_PER_STATION;
+  const mmss = `${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, "0")}`;
+  const timerDone = !timerOn && secondsLeft === 0 && timerTarget !== null;
+
+  function startTimer(mins, target) {
+    setSecondsLeft(mins * 60);
+    setTimerTarget(target);
+    armed.current = true;
+    setTimerOn(true);
+  }
+
+  function cancelTimer() {
+    setTimerOn(false); setSecondsLeft(0); setTimerTarget(null); armed.current = false;
+  }
+
+  function onMapClick(id) {
+    if (dragRef.current && dragRef.current.moved) return;
+    if (tab === "planera") {
+      if (pickMode === "from") { setFrom(id); setPickMode("to"); }
+      else { setTo(id); setPickMode("from"); }
+    } else {
+      const i = seq.indexOf(id);
+      if (i >= 0) setIdx(i);
+    }
+  }
+
+  const lineBadge = (lineId, size) => {
+    const L = LINES[lineId];
+    return (
+      <span className="inline-flex items-center justify-center rounded-full font-bold text-white shrink-0"
+        style={{ backgroundColor: L.color, width: size, height: size, fontSize: size * 0.42 }}>
+        {L.num.split("/")[0]}
+      </span>
+    );
+  };
+
+  const activeLines = new Set(tab === "linje" ? [route.line] : legs.map((l) => l.line));
+
+  return (
+    <div className="min-h-screen bg-slate-900 text-slate-100 flex items-start justify-center p-4" style={{ fontFamily: "system-ui, sans-serif" }}>
+      <div className="w-full max-w-[430px] rounded-[2rem] border-4 border-slate-700 bg-slate-950 shadow-2xl overflow-hidden">
+
+        <div className="px-5 pt-4 pb-3 flex items-center justify-between">
+          <div>
+            <div className="text-lg font-bold tracking-tight">T-bana Stockholm</div>
+            <div className="text-[11px] text-slate-400">Rätvinkligt nät · ungefärliga tider · timer</div>
+          </div>
+          <div className="flex gap-1">
+            {Object.entries(LINES).map(([k, l]) => (
+              <span key={k} className="inline-block w-2.5 h-2.5 rounded-full" style={{ backgroundColor: l.color }} />
+            ))}
+          </div>
+        </div>
+
+        <div className="px-5 flex gap-2 text-xs font-semibold">
+          <button onClick={() => setTab("linje")}
+            className={`px-3 py-1.5 rounded-full ${tab === "linje" ? "bg-sky-500 text-white" : "bg-slate-800 text-slate-300"}`}>
+            Bläddra & timer
+          </button>
+          <button onClick={() => setTab("planera")}
+            className={`px-3 py-1.5 rounded-full ${tab === "planera" ? "bg-sky-500 text-white" : "bg-slate-800 text-slate-300"}`}>
+            Planera resa
+          </button>
+        </div>
+
+        {tab === "linje" && (
+          <div className="px-5 mt-2 flex flex-wrap items-center gap-2">
+            {[["rod","Röda linjen"],["bla","Blå linjen"],["gron-farsta","Gröna – Farsta strand"],["gron-hagsatra","Gröna – Hagsätra"]].map(([id, label]) => (
+              <button key={id} onClick={() => setRouteId(id)}
+                className={`px-3 py-1.5 rounded-full text-[11px] font-bold ${routeId === id ? "text-white" : "text-slate-300 bg-slate-800"}`}
+                style={routeId === id ? { backgroundColor: LINES[route.line].color } : {}}>
+                {label}
+              </button>
+            ))}
+            <button onClick={() => setForward(!forward)}
+              className="rounded-full bg-slate-800 px-3 py-1.5 text-[11px] font-bold">
+              mot {byId[seq[seq.length - 1]].name} {forward ? "↓" : "↑"}
+            </button>
+          </div>
+        )}
+
+        {tab === "planera" && (
+          <div className="px-5 mt-2 flex gap-2">
+            {["from","to"].map((m) => {
+              const active = pickMode === m;
+              const val = m === "from" ? from : to;
+              return (
+                <button key={m} onClick={() => setPickMode(m)}
+                  className={`flex-1 rounded-xl px-3 py-2 text-left border transition ${active ? "border-sky-400 bg-sky-400/10" : "border-slate-700 bg-slate-800/60"}`}>
+                  <div className="text-[10px] uppercase tracking-wide text-slate-400">{m === "from" ? "Från" : "Till"}</div>
+                  <div className="text-sm font-semibold truncate">{val ? byId[val].name : "Tryck på kartan…"}</div>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Karta – rätvinkligt rutnät, zoom & pan */}
+        <div className="relative mt-3 bg-slate-900/60">
+          <svg ref={svgRef} viewBox="0 0 1000 780" className="w-full touch-none cursor-grab active:cursor-grabbing"
+            onPointerDown={pDown} onPointerMove={pMove} onPointerUp={pUp} onPointerCancel={pUp}>
+            <g transform={`translate(${view.tx} ${view.ty}) scale(${view.k})`}>
+            {/* bakgrundsrutor för rutnätskänsla */}
+            <defs>
+              <pattern id="grid" width="50" height="50" patternUnits="userSpaceOnUse">
+                <path d="M 50 0 L 0 0 0 50" fill="none" stroke="#1e293b" strokeWidth="1" />
+              </pattern>
+            </defs>
+            <rect width="1000" height="780" fill="url(#grid)" />
+
+            {/* linjer */}
+            {["blå","röd","grön"].map((lineId) => (
+              <polyline key={lineId} points={orthoPath(lineId, LINE_PATHS[lineId])} fill="none"
+                stroke={LINES[lineId].color} strokeWidth="16" strokeLinecap="round" strokeLinejoin="round"
+                opacity={activeLines.has(lineId) ? 0.95 : 0.25} />
+            ))}
+            <polyline points={orthoPath("grön", LINE_PATHS.grönSyd)} fill="none"
+              stroke={LINES.grön.color} strokeWidth="16" strokeLinecap="round" strokeLinejoin="round"
+              opacity={activeLines.has("grön") ? 0.95 : 0.25} />
+
+            {tab === "planera" && legs.length > 0 && legs.map((leg, i) => (
+              <polyline key={"hl" + i} points={orthoPath(leg.line, leg.stations)} fill="none" stroke="#ffffff"
+                strokeWidth="4" strokeDasharray="10 8" opacity="0.9" />
+            ))}
+            {tab === "linje" && idx > 0 && (
+              <polyline points={orthoPath(route.line, seq.slice(0, idx + 1))} fill="none" stroke="#fbbf24" strokeWidth="5" opacity="0.9" />
+            )}
+
+            {STATIONS.map((s) => {
+              const isSel = (tab === "linje" && seq[idx] === s.id) || (tab === "planera" && (s.id === from || s.id === to));
+              const onRoute = (tab === "linje" && seq.includes(s.id)) || (tab === "planera" && path && path.includes(s.id));
+              const r = s.transfer ? 13 : 11;
+              const lp = LABEL_POS[s.lp || "above"];
+              return (
+                <g key={s.id} onClick={() => onMapClick(s.id)} className="cursor-pointer">
+                  <circle cx={s.x} cy={s.y} r="26" fill="transparent" />
+                  {isSel && <circle cx={s.x} cy={s.y} r={r + 7} fill="none" stroke={tab === "linje" || s.id === from ? "#38bdf8" : "#f472b6"} strokeWidth="4" className="animate-pulse" />}
+                  <circle cx={s.x} cy={s.y} r={r} fill="#0f172a" stroke={onRoute ? "#f1f5f9" : "#94a3b8"} strokeWidth="3" />
+                  <text x={s.x + lp.dx} y={s.y + lp.dy} textAnchor={lp.anchor} fontSize="14" fontWeight={onRoute ? 700 : 400}
+                    fill={isSel ? "#fde68a" : onRoute ? "#e2e8f0" : "#8b99ab"} className="pointer-events-none">
+                    {s.name}
+                  </text>
+                </g>
+              );
+            })}
+            </g>
+          </svg>
+          <div className="absolute right-3 bottom-3 flex flex-col gap-1.5">
+            <button onClick={() => zoomBy(1.3)} className="w-9 h-9 rounded-lg bg-slate-800/90 border border-slate-600 text-lg font-bold">+</button>
+            <button onClick={() => zoomBy(1 / 1.3)} className="w-9 h-9 rounded-lg bg-slate-800/90 border border-slate-600 text-lg font-bold">−</button>
+            <button onClick={() => setView({ k: 1, tx: 0, ty: 0 })} className="w-9 h-9 rounded-lg bg-slate-800/90 border border-slate-600 text-[10px] font-bold">RESET</button>
+          </div>
+        </div>
+
+        {/* Timer-panel */}
+        <div className="p-4 bg-slate-950 space-y-3">
+          {timerOn && (
+            <div className="rounded-xl bg-sky-500/15 border border-sky-500 p-4 text-center">
+              <div className="text-[11px] uppercase tracking-wide text-sky-300">Tid kvar till {timerTarget}</div>
+              <div className="text-4xl font-bold tabular-nums my-1">{mmss}</div>
+              <div className="text-xs text-slate-300">Appen vibrerar när det är dags att gå av.</div>
+              <button onClick={cancelTimer} className="mt-2 text-xs font-bold text-slate-400 underline">Avbryt timer</button>
+            </div>
+          )}
+          {timerDone && (
+            <div className="rounded-xl bg-amber-400 text-slate-900 p-4 font-bold text-center animate-pulse">
+              📳 Dags att gå av! Du borde vara vid {timerTarget} nu.
+            </div>
+          )}
+
+          {tab === "linje" && !timerOn && !timerDone && (
+            <>
+              <div className="flex items-center justify-between text-[11px] text-slate-400">
+                <span>Station {idx + 1}/{seq.length} · start {byId[seq[0]].name}</span>
+                <span>slut {byId[seq[seq.length - 1]].name}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <button onClick={() => setIdx((i) => Math.max(0, i - 1))} disabled={idx === 0}
+                  className="rounded-full bg-slate-800 w-11 h-11 text-xl font-bold disabled:opacity-30">‹</button>
+                <div className="flex-1 rounded-2xl border border-slate-700 bg-slate-800/60 px-4 py-3 text-center">
+                  <div className="text-sm font-bold truncate">{byId[seq[idx]].name}</div>
+                  <div className="text-[11px] text-slate-400 mt-0.5">
+                    {minutesLeft === 0 ? "Nuvarande station" : `ca ${minutesLeft} min kvar`}
+                  </div>
+                </div>
+                <button onClick={() => setIdx((i) => Math.min(seq.length - 1, i + 1))} disabled={idx === seq.length - 1}
+                  className="rounded-full bg-slate-800 w-11 h-11 text-xl font-bold disabled:opacity-30">›</button>
+              </div>
+              <button onClick={() => startTimer(minutesLeft, byId[seq[idx]].name)} disabled={minutesLeft === 0}
+                className="w-full rounded-full px-4 py-3 text-sm font-bold text-white disabled:opacity-40"
+                style={{ backgroundColor: LINES[route.line].color }}>
+                {minutesLeft === 0 ? "Välj en station att åka till" : `Starta timer – ${minutesLeft} min till ${byId[seq[idx]].name}`}
+              </button>
+              <div className="flex flex-wrap gap-1.5 justify-center">
+                {seq.map((id, i) => (
+                  <button key={id} onClick={() => setIdx(i)}
+                    className={`h-2 rounded-full transition-all ${i === idx ? "w-6" : "w-2"}`}
+                    style={{ backgroundColor: i <= idx ? "#fbbf24" : "#475569" }} />
+                ))}
+              </div>
+            </>
+          )}
+
+          {tab === "planera" && !timerOn && !timerDone && (
+            <>
+              {!legs.length && (
+                <div className="rounded-xl bg-slate-800/60 p-4 text-sm text-slate-300">
+                  Tryck på två stationer på kartan för att planera en resa. Rutten visar riktning och vilka tågskyltar som gäller.
+                </div>
+              )}
+              {legs.length > 0 && (
+                <div className="rounded-xl border border-slate-700 bg-slate-800/60 p-4 space-y-3">
+                  {legs.map((leg, i) => {
+                    const first = leg.stations[0], last = leg.stations[leg.stations.length - 1];
+                    const dir = compassDir(first, last);
+                    const L = LINES[leg.line];
+                    const signs = destSignsFor(leg);
+                    return (
+                      <div key={i} className="flex items-start gap-3">
+                        {lineBadge(leg.line, 34)}
+                        <div className="flex-1">
+                          <div className="text-sm font-semibold">Åk {dir} – tåg mot {byId[signs[0]].name}</div>
+                          <div className="text-xs text-slate-400">
+                            {L.name} · {leg.stations.length - 1} stationer · gå av vid {byId[last].name}
+                          </div>
+                          {signs.length > 1 && (
+                            <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                              <span className="text-[10px] text-slate-400">Skyltar att leta efter:</span>
+                              {signs.map((s) => (
+                                <span key={s} className="text-[10px] font-bold text-white px-2 py-0.5 rounded-full"
+                                  style={{ backgroundColor: L.color }}>
+                                  {L.num.split("/")[0]} {byId[s].name}
+                                </span>
+                              ))}
+                              <span className="text-[10px] text-slate-400">– alla funkar</span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                  <div className="flex items-center justify-between border-t border-slate-700 pt-3">
+                    <div className="text-xs text-slate-300">
+                      Restid ca <span className="font-bold text-white">{travelMin} min</span>
+                    </div>
+                    <button onClick={() => startTimer(travelMin, byId[to].name)}
+                      className="rounded-full bg-sky-500 hover:bg-sky-400 px-4 py-2 text-sm font-bold text-white">
+                      Starta timer
+                    </button>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+
+        <div className="px-5 py-2 bg-slate-950 text-[10px] text-slate-500 text-center">
+          Offline · ungefärliga restider ({MIN_PER_STATION} min/station, byte 4 min) · rätvinklig schematisk karta
+        </div>
+      </div>
+    </div>
+  );
+}
+
+</script>
+<script>
+try {
+  if (typeof Babel === "undefined") throw new Error("CDN: Babel laddades inte (unpkg blockerat?).");
+  if (typeof React === "undefined") throw new Error("CDN: React laddades inte.");
+  var src = document.getElementById("app-src").textContent;
+  var out = Babel.transform(src, { presets: ["react"] }).code;
+  new Function(out)();
+  var rootEl = document.getElementById("root");
+  if (rootEl.querySelector("#boot")) throw new Error("Koden körde men appen renderade inte.");
+} catch (e) {
+  window.__showErr(e && e.stack ? e.stack : e);
+}
+</script>
+</body>
+</html>
