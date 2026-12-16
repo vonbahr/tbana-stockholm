@@ -19,6 +19,7 @@ window.__showErr = function (m) {
 window.onerror = function (m, s, l) { window.__showErr(m + (l ? " (rad " + l + ")" : "")); };
 </script>
 <script type="text/plain" id="app-src">
+const { useState, useEffect, useMemo, useRef } = React;
 
 
 /* ---------- Data: fyrkantigt (rätvinkligt) tunnelbanenät ---------- */
